@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Pixel Trail — Six Worlds Adventure</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101b2b;font-family:system-ui,Segoe UI,sans-serif;touch-action:none}html:fullscreen,body:fullscreen{width:100%;height:100%;background:#101b2b}#wrap:fullscreen{width:100vw;height:100dvh;background:#101b2b}
+#wrap{position:relative;width:100%;height:100%;display:grid;place-items:center}
+canvas{display:block;width:min(100vw,calc(100vh * 16 / 9));height:min(100vh,calc(100vw * 9 / 16));background:#78c9ed;border:2px solid #263d58;box-shadow:0 12px 50px #0008;image-rendering:pixelated}
+#hud{position:absolute;top:max(7px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(97vw,1000px);display:flex;gap:5px;justify-content:space-between;align-items:center;pointer-events:none;color:#fff;font-weight:850;text-shadow:2px 2px #20334a;font-size:clamp(9px,1.7vw,15px)}
+.pill{background:#162b43d9;border:2px solid #ffffff55;border-radius:999px;padding:5px 8px;white-space:nowrap}
+#message{position:absolute;top:16%;left:50%;transform:translateX(-50%);background:#14283eef;color:white;padding:10px 15px;border:2px solid #ffffff66;border-radius:12px;text-align:center;font-weight:750;display:none;max-width:90%;z-index:3}
+#overlay{position:absolute;inset:0;display:grid;place-items:center;background:linear-gradient(#14263b88,#091321d9);z-index:4}
+.panel{width:min(92vw,550px);max-height:90vh;overflow:auto;background:#172e49;border:3px solid #8dd8ef;border-radius:20px;padding:18px;text-align:center;color:#fff;box-shadow:0 15px 40px #0008}
+.panel h1{margin:0 0 7px;font-size:clamp(26px,7vw,39px);color:#ffe27a;letter-spacing:1px}.panel p{color:#d6e8f5;line-height:1.4;font-size:13px}
+button{border:0;border-radius:12px;padding:10px 14px;background:#ffd45c;color:#24364b;font-weight:900;font-size:14px;cursor:pointer;box-shadow:0 4px 0 #bd8d2b}button:active{transform:translateY(3px);box-shadow:0 1px 0 #bd8d2b}.secondary{background:#8edcf0;box-shadow:0 4px 0 #4b9cb2}
+#controls{position:absolute;bottom:max(12px,env(safe-area-inset-bottom));left:0;right:0;display:flex;justify-content:space-between;padding:0 12px;pointer-events:none;z-index:2}
+.cluster{display:flex;gap:8px;pointer-events:auto;align-items:end}.ctrl{width:clamp(47px,10vw,66px);height:clamp(47px,10vw,66px);border-radius:50%;padding:0;background:#193653d9;color:white;border:2px solid #d9f2ff99;box-shadow:0 4px 0 #0b1d30;font-size:21px;user-select:none;touch-action:none}.ctrl.jump{background:#a04c45e8}.ctrl.action{background:#4d7b53e8;font-size:12px}
+#hint{position:absolute;bottom:4px;left:50%;transform:translateX(-50%);color:#eaf7ffcc;font-size:10px;text-shadow:1px 1px #123;pointer-events:none;white-space:nowrap}
+#petChat{position:absolute;z-index:7;left:50%;transform:translateX(-50%);width:min(88vw,330px);background:#14283ef2;color:#fff;border:2px solid #a9e5f5;border-radius:15px;box-shadow:0 10px 28px #0009;padding:13px;display:none;text-align:center;pointer-events:auto}
+#petChat{top:12%;width:min(86vw,350px);text-align:left}
+#petChat h3{margin:0 0 8px;color:#ffe27a;font-size:17px}
+#petChat button{padding:8px 12px;font-size:13px}
+#petChat .chathead{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+#petChat .chathead h3{margin:0}
+#petChat .chatline{padding:8px 10px;border-radius:10px;margin:6px 0;font-size:13px}
+#petChat .you{background:#285b76;margin-right:28px}
+#petChat .gamer{background:#36563f;margin-left:28px;text-align:right}
+#petChat .role{display:block;color:#ffe27a;font-size:10px;font-weight:900;margin-bottom:2px}
+#petChat{top:50%;transform:translate(-50%,-50%);height:min(82vh,590px);max-height:calc(100% - 18px);display:none;flex-direction:column;gap:7px;overflow:hidden}
+#petChatLog{flex:1 1 110px;min-height:75px;max-height:none;overflow-y:auto;overscroll-behavior:contain;padding:2px 3px}
+#petChat .chathead,#petChat .petComposer{flex-shrink:0}
+.petComposer{display:flex;gap:7px;align-items:center}
+.petDraft{width:100%;min-height:36px;max-height:58px;overflow-y:auto;padding:8px 10px;border:2px solid #8edcf0;border-radius:9px;background:#f5fbff;color:#172e49;font-size:14px;text-align:left;overflow-wrap:anywhere}
+.petDraft.empty{color:#788895}
+.petKeyboard{display:flex;flex-direction:column;gap:5px;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+.petKeyRows{display:flex;flex-direction:column;gap:4px}
+.petKeyRow{display:flex;justify-content:center;gap:4px}
+.petKey{min-width:0;flex:1;padding:7px 2px;border-radius:7px;background:#dce8ee;color:#344b60;border:1px solid #b6cbd6;box-shadow:0 2px 0 #9aafbb;font-size:clamp(10px,2.5vw,14px);font-weight:850;line-height:1.1;touch-action:manipulation}
+.petKey:active{transform:translateY(2px);box-shadow:0 0 0 #9aafbb}
+.petKeyRow:nth-child(2) .petKey{background:#d7e8df;border-color:#b5d1c0;box-shadow:0 2px 0 #a4bfaf}
+.petKeyRow:nth-child(3) .petKey{background:#e9e5d8;border-color:#d2cbb8;box-shadow:0 2px 0 #c0b9a7}
+.petKeyAction{background:#d7e8df!important}
+.petNumber{background:#e9ddaf!important;border-color:#d7c98e!important;box-shadow:0 2px 0 #c4b578!important;font-size:16px}
+.petEmoji{background:#e9e5d8!important;font-size:clamp(17px,4vw,22px);padding:6px 1px}
+.petKeyBottom{display:flex;gap:4px}
+.petKeyBottom .petKey{font-size:clamp(9px,2.2vw,12px);padding:8px 3px}
+.petModeKey{background:#e9ddaf;border-color:#d7c98e;box-shadow:0 2px 0 #c4b578}
+.petSymbolKey{background:#dce8ee;border-color:#b6cbd6;box-shadow:0 2px 0 #9aafbb}
+.petSpaceKey{flex:1.6;background:#dce8ee;border-color:#b6cbd6;box-shadow:0 2px 0 #9aafbb}
+.petSendKey{background:#b8d7c2;box-shadow:0 2px 0 #91b69e}
+#petChat .chatline{overflow-wrap:anywhere}
+@media(orientation:portrait) and (max-width:900px){
+ #petChat{width:min(76vh,390px);height:min(82vw,590px);max-height:calc(100% - 14px);padding:10px;gap:5px}
+ #petChatLog{min-height:65px}
+ .petDraft{min-height:31px;padding:6px 8px;font-size:12px}
+ .petKey{padding:6px 1px}
+ .petKeyBottom .petKey{padding:7px 2px}
+}
+@media(orientation:portrait) and (max-width:900px){
+ #petChat{width:min(76vh,390px);height:min(82vw,590px);max-height:calc(100% - 14px)}
+ #petChatLog{min-height:65px}
+ .petComposer input{font-size:13px;padding:8px}
+}
+/* Chat and keyboard are separate floating panels. */
+#petChat{height:min(64vh,430px);max-height:calc(100% - 16px);}
+#petChatLog{flex:1 1 0;min-height:90px;overflow-y:auto}
+#petKeyboardPopup{position:absolute;z-index:10;left:50%;bottom:12px;transform:translateX(-50%);width:min(96vw,560px);max-height:72vh;overflow:auto;background:#14283ef5;border:2px solid #a9e5f5;border-radius:15px;padding:9px;box-shadow:0 12px 32px #000b;display:none;touch-action:pan-y;}
+#petKeyboardPopup .keyboardHead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:7px;padding:3px 4px;color:#ffe27a;font-weight:900;cursor:move;touch-action:none;user-select:none}
+#petKeyboardPopup .keyboardHead button{padding:5px 10px}
+#petKeyboard{display:flex;flex-direction:column;gap:5px;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+#petKeyboardPopup .petKey{min-height:44px;padding:9px 2px}
+#petKeyboardPopup .petKeyBottom .petKey{min-height:44px;padding:9px 3px}
+#petKeyboardToggle{background:#8edcf0;padding:7px 10px}
+@media(orientation:portrait) and (max-width:900px){
+ #petChat{height:min(55vw,390px);max-height:calc(100% - 12px);width:min(76vh,390px)}
+ #petKeyboardPopup{width:min(94vw,560px);max-height:76vh}
+ #petKeyboardPopup .petKey{min-height:42px;padding:8px 1px}
+ #petKeyboardPopup .petKeyBottom .petKey{min-height:42px;padding:8px 2px}
+}
+
+
+/* Compact chat panel: chat on the left, keyboard on the right. */
+#petChat{
+  width:min(86vw,490px);height:min(70vh,300px);max-height:calc(100% - 20px);
+  display:none;grid-template-columns:minmax(0,1fr) minmax(0,0.92fr);
+  grid-template-rows:auto auto minmax(0,1fr) auto;
+  grid-template-areas:"head head" "status status" "log keyboard" "composer keyboard";
+  align-items:stretch;gap:5px;padding:8px;overflow:hidden;border-radius:13px;
+}
+#petChat .chathead{grid-area:head;margin:0;min-width:0}
+#petFirebaseStatus{grid-area:status;min-width:0;font-size:9px!important}
+#petChatLog{grid-area:log;min-height:0;max-height:none;overflow-y:auto;overscroll-behavior:contain;padding:3px;background:#0e1d2d88;border-radius:8px}
+#petChat .petComposer{grid-area:composer;min-width:0;align-self:end;gap:4px}
+#petChat .chathead h3{font-size:14px}
+#petChat .chathead button{padding:5px 7px;font-size:10px}
+#petChat .chatline{padding:5px 7px;font-size:11px;margin:4px 0}
+#petChat .petDraft{min-height:29px;max-height:42px;padding:5px 7px;font-size:11px}
+#petKeyboardPopup{
+  grid-area:keyboard;position:static;left:auto;right:auto;top:auto;bottom:auto;transform:none;
+  width:auto;max-width:none;max-height:none;min-width:0;min-height:0;overflow-y:auto;align-self:stretch;
+  display:none;flex-direction:column;gap:4px;padding:5px;border-radius:9px;box-shadow:none;touch-action:pan-y;
+}
+#petKeyboardPopup .keyboardHead{cursor:default;touch-action:auto;margin:0;padding:0 2px;font-size:9px}
+#petKeyboardPopup .keyboardHead button{padding:3px 6px;font-size:10px}
+#petKeyboardPopup .petKey{min-height:25px;padding:3px 1px;font-size:10px;border-radius:5px}
+#petKeyboardPopup .petKeyBottom .petKey{min-height:25px;padding:3px 1px;font-size:9px}
+#petKeyboard{gap:3px}#petKeyboard .petKeyRows{gap:3px}#petKeyboard .petKeyRow{gap:3px}#petKeyboard .petKeyBottom{gap:3px}
+#petKeyboardToggle{flex:0 0 auto;padding:5px 7px!important;font-size:11px!important}
+@media(orientation:portrait) and (max-width:900px){
+  /* The game canvas is rotated in portrait; these dimensions keep the panel compact after rotation. */
+  #petChat{width:min(58vh,430px);height:min(58vw,235px);max-height:calc(100% - 14px);padding:6px;gap:4px}
+  #petKeyboardPopup{padding:4px}
+  #petKeyboardPopup .petKey{min-height:23px;padding:2px 1px}
+  #petKeyboardPopup .petKeyBottom .petKey{min-height:23px;padding:2px 1px}
+  #petChat .chathead h3{font-size:12px}
+  #petChat .chatline{padding:4px 5px;font-size:10px}
+  #petChat .petDraft{min-height:25px;padding:4px 5px;font-size:10px}
+}
+@media(max-height:420px){
+  #petChat{height:min(76vh,270px);padding:5px;gap:3px}
+  #petKeyboardPopup .petKey,#petKeyboardPopup .petKeyBottom .petKey{min-height:21px;padding:2px 1px}
+  #petChat .chathead h3{font-size:12px}
+}
+
+
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:13px 0}.tile{padding:11px 4px;background:#24435f;border:2px solid #6e9ab7;border-radius:12px;color:#fff;box-shadow:none}.tile:disabled{opacity:.38;filter:grayscale(1)}.tile small{display:block;font-size:10px;color:#d5e8f3;margin-top:4px}.rowbtn{display:flex;gap:9px;justify-content:center;flex-wrap:wrap;margin-top:11px}
+@media(pointer:fine){#controls{opacity:.65}}
+@media(orientation:portrait) and (max-width:900px){
+ #wrap{position:absolute;width:100vh;height:100vw;left:100vw;top:0;transform:rotate(90deg);transform-origin:top left;touch-action:none}
+ canvas{width:min(100vh,calc(100vw * 16 / 9));height:min(100vw,calc(100vh * 9 / 16))}
+ #hud{width:min(97vh,1000px);font-size:clamp(9px,1.7vh,15px)}
+ .panel{width:min(92vh,550px);max-height:94vw;overflow-y:auto;overscroll-behavior:contain}
+ .ctrl{width:clamp(47px,10vh,66px);height:clamp(47px,10vh,66px)}
+ #controls{padding:0 12px}
+ #hint{font-size:9px}
+}@media(max-height:420px){.panel{padding:10px;max-height:94vh}.panel p{margin:5px;font-size:11px}.ctrl{width:43px;height:43px}}
+
+/* Requested unlock/chat transparency: gameplay HUD and controls remain unchanged. */
+#petChat{background:#14283e99}
+#petChatLog{background:#0e1d2df2!important}
+#petChat .you{background:#285b76!important}#petChat .gamer{background:#36563f!important}
+#petKeyboardPopup{background:#14283e99}
+#petPassCard{background:#14283ef5!important}
+#petPatternCard{background:#14283e9c!important}
+#petPassKeys .petKey{min-height:40px;padding:8px 2px}
+
+</style></head><body><div id="wrap">
+<canvas id="game" width="960" height="540"></canvas>
+<div id="hud"><div class="pill">🧭 PIXEL TRAIL</div><div class="pill">🪙 <span id="coins">0</span></div><div class="pill">💎 <span id="crystals">0</span></div><div class="pill">WORLD <span id="world">1</span> · LV <span id="level">1</span></div><div class="pill">⚡ <span id="power">NONE</span></div></div>
+<div id="message"></div><div id="overlay"><div class="panel" id="panel"></div></div>
+<div id="controls"><div class="cluster"><button class="ctrl" id="left">◀</button><button class="ctrl" id="right">▶</button></div><div class="cluster"><button class="ctrl action" id="act">USE</button><button class="ctrl jump" id="jump">⬆</button></div></div>
+<div id="hint">Move: A/D or ◀ ▶ · Jump: SPACE / ↑ · Double jump · E / USE · M map · P pause</div>
+<div id="petUnlock" aria-label="Puppy chat unlock" style="display:none;position:absolute;inset:0;z-index:12;align-items:center;justify-content:center;background:#07132188;padding:12px;">
+ <section id="petPassCard" style="display:none;background:#14283ef2;color:#fff;border:2px solid #a9e5f5;border-radius:16px;padding:16px;width:min(92vw,330px);text-align:center;box-shadow:0 10px 30px #0009">
+  <h3 style="margin:0 0 8px;color:#ffe27a">🔒 Enter Password</h3><p style="margin:4px 0 10px;font-size:12px">Use the on-screen keys below.</p>
+  <div id="petPassDisplay" aria-live="polite" style="background:#f5fbff;color:#172e49;border:2px solid #8edcf0;border-radius:9px;padding:10px;min-height:40px;letter-spacing:4px;font-weight:900;margin-bottom:9px">••••••••</div>
+  <div id="petPassKeys" class="petKeyboard" style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px"></div>
+  <p id="petPassStatus" style="min-height:18px;margin:8px 0 0;font-size:11px;color:#ffd1c9"></p>
+ </section>
+ <section id="petPatternCard" style="display:none;background:#14283ed9;color:#fff;border:2px solid #a9e5f5;border-radius:16px;padding:15px;width:min(92vw,330px);text-align:center;box-shadow:0 10px 30px #0009">
+  <h3 style="margin:0 0 5px;color:#ffe27a">🔐 Pattern Lock</h3><p style="margin:4px 0 8px;font-size:12px">Slide across the dots: 10 → 7 → 11 → 6 → 1</p>
+  <svg id="petPattern" viewBox="0 0 300 300" style="width:min(72vw,270px);height:auto;touch-action:none;display:block;margin:auto">
+   <polyline id="petPatternLine" points="" fill="none" stroke="#ffe27a" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" opacity=".95"/>
+   <g id="petPatternDots"></g>
+  </svg>
+  <p id="petPatternStatus" style="min-height:18px;margin:3px 0 0;font-size:11px;color:#ffd1c9">Touch and slide in one motion.</p>
+ </section>
+</div>
+<div id="petChat" role="dialog" aria-label="Puppy chat">
+  <div class="chathead"><h3>🐶 Puppy Chat</h3><div style="display:flex;gap:5px;align-items:center"><button id="petRolePlayer" type="button" aria-pressed="true" style="padding:6px 8px;background:#8edcf0">👤 PLAYER</button><button id="petRoleGamer" type="button" aria-pressed="false" style="padding:6px 8px;background:#36563f;color:#fff">🎮 GAMER</button><button id="petClose" aria-label="Close chat">✕</button></div></div>
+  <div id="petFirebaseStatus" style="font-size:10px;color:#bfe7f5;margin:-3px 0 3px">Firebase: waiting for connection…</div>
+  <div id="petChatLog" aria-live="polite"></div>
+  <div class="petComposer">
+    <div id="petChatDraft" class="petDraft" aria-label="Your chat message" aria-live="polite">Type your message...</div>
+    <button id="petKeyboardToggle" type="button" aria-label="Open keyboard">⌨</button>
+  </div>
+<div id="petKeyboardPopup" role="dialog" aria-label="Chat keyboard">
+  <div class="keyboardHead"><span>⌨ CHAT KEYBOARD</span><button id="petKeyboardClose" type="button" aria-label="Close keyboard">✕</button></div>
+  <div id="petKeyboard" class="petKeyboard" aria-label="Custom chat keyboard">
+    <div id="petKeyboardLetters" class="petKeyRows">
+      <div class="petKeyRow">
+        <button class="petKey" data-char="Q">Q</button><button class="petKey" data-char="W">W</button><button class="petKey" data-char="E">E</button><button class="petKey" data-char="R">R</button><button class="petKey" data-char="T">T</button><button class="petKey" data-char="Y">Y</button><button class="petKey" data-char="U">U</button><button class="petKey" data-char="I">I</button><button class="petKey" data-char="O">O</button><button class="petKey" data-char="P">P</button>
+      </div>
+      <div class="petKeyRow">
+        <button class="petKey" data-char="A">A</button><button class="petKey" data-char="S">S</button><button class="petKey" data-char="D">D</button><button class="petKey" data-char="F">F</button><button class="petKey" data-char="G">G</button><button class="petKey" data-char="H">H</button><button class="petKey" data-char="J">J</button><button class="petKey" data-char="K">K</button><button class="petKey" data-char="L">L</button>
+      </div>
+      <div class="petKeyRow">
+        <button class="petKey" data-char="Z">Z</button><button class="petKey" data-char="X">X</button><button class="petKey" data-char="C">C</button><button class="petKey" data-char="V">V</button><button class="petKey" data-char="B">B</button><button class="petKey" data-char="N">N</button><button class="petKey" data-char="M">M</button><button class="petKey petKeyAction" data-action="backspace" aria-label="Backspace">⌫</button>
+      </div>
+    </div>
+    <div id="petKeyboardNumbers" class="petKeyRows" style="display:none">
+      <div class="petKeyRow">
+        <button class="petKey petNumber" data-char="1">1</button><button class="petKey petNumber" data-char="2">2</button><button class="petKey petNumber" data-char="3">3</button><button class="petKey petNumber" data-char="4">4</button><button class="petKey petNumber" data-char="5">5</button>
+      </div>
+      <div class="petKeyRow">
+        <button class="petKey petNumber" data-char="6">6</button><button class="petKey petNumber" data-char="7">7</button><button class="petKey petNumber" data-char="8">8</button><button class="petKey petNumber" data-char="9">9</button><button class="petKey petNumber" data-char="0">0</button>
+      </div>
+    </div>
+    <div id="petKeyboardEmojis" class="petKeyRows petEmojiRows" style="display:none">
+      <div class="petKeyRow">
+        <button class="petKey petEmoji" data-char="🥲">🥲</button><button class="petKey petEmoji" data-char="🙂">🙂</button><button class="petKey petEmoji" data-char="🥹">🥹</button><button class="petKey petEmoji" data-char="🥺">🥺</button><button class="petKey petEmoji" data-char="🤧">🤧</button><button class="petKey petEmoji" data-char="🙃">🙃</button><button class="petKey petEmoji" data-char="😭">😭</button>
+      </div>
+      <div class="petKeyRow">
+        <button class="petKey petEmoji" data-char="🫠">🫠</button><button class="petKey petEmoji" data-char="💓">💓</button><button class="petKey petEmoji" data-char="😚">😚</button><button class="petKey petEmoji" data-char="😘">😘</button><button class="petKey petEmoji" data-char="😅">😅</button><button class="petKey petEmoji" data-char="😍">😍</button><button class="petKey petKeyAction" data-action="backspace" aria-label="Backspace">⌫</button>
+      </div>
+    </div>
+    <div class="petKeyBottom">
+      <button class="petKey petModeKey" id="pet123">123</button>
+      <button class="petKey petSymbolKey" data-char="@">@</button>
+      <button class="petKey petModeKey" id="petEmojiToggle">😊</button>
+      <button class="petKey petSpaceKey" data-char=" ">SPACE</button>
+      <button class="petKey petSendKey" id="petSend" type="button">SEND</button>
+    </div>
+  </div>
+</div>
+</div>
+
+</div>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
+import { getFirestore, collection, addDoc, query, orderBy, limit, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
+const firebaseConfig = {
+  apiKey: "AIzaSyBIASE3qOVWEbOPQaBlWJVpV2exuRotqjU",
+  authDomain: "antics-style.firebaseapp.com",
+  projectId: "antics-style",
+  storageBucket: "antics-style.firebasestorage.app",
+  messagingSenderId: "265907977748",
+  appId: "1:265907977748:web:8f9106386082dd47497101",
+  measurementId: "G-36CTCKR3VR"
+};
+let db=null, firebaseInitError=null;
+try { const firebaseApp = initializeApp(firebaseConfig); db = getFirestore(firebaseApp, "default"); }
+catch(error) { firebaseInitError=error; console.error('Firebase initialization failed:',error); }
+(()=> {
+const c=document.getElementById('game'),g=c.getContext('2d'),W=960,H=540,$=id=>document.getElementById(id);
+const worlds=[
+{name:'Moving Train',icon:'🚆',desc:'Ride across linked carriages, station roofs and tunnels.',sky:['#8bd5ed','#f8c987'],ground:'#344b5d',top:'#c4cbd1',accent:'#df5a43',mechanic:'Train carriages and carriage gaps',weather:'wind'},
+{name:'Mount Everest',icon:'🏔️',desc:'Climb icy ridges through snowfall and drifting clouds.',sky:['#9edcf2','#eaf8ff'],ground:'#b9d9e8',top:'#f7ffff',accent:'#69bde0',mechanic:'Slippery ice and snow gusts',weather:'snow'},
+{name:'Moon',icon:'🌕',desc:'Leap between craters in low gravity beneath the Earth.',sky:['#080f2c','#202c53'],ground:'#747b8e',top:'#c4c8d2',accent:'#8f8edb',mechanic:'Low gravity and lunar gaps',weather:'stars'},
+{name:'Underwater Ocean',icon:'🐠',desc:'Swim through reefs, bubble vents and sunken ruins.',sky:['#087da4','#06345e'],ground:'#165c70',top:'#39b7b0',accent:'#ffbd58',mechanic:'Buoyant jumps and bubble lifts',weather:'bubbles'},
+{name:'Cyber City',icon:'🌃',desc:'Cross neon rooftops, elevators and electric hazards.',sky:['#10113d','#401b66'],ground:'#303451',top:'#20d7d0',accent:'#ff4db8',mechanic:'Moving lifts and timed energy gates',weather:'neon'},
+{name:'Jungle',icon:'🌴',desc:'Swing past vines, waterfalls and ancient ruins.',sky:['#65c9a0','#d8ed9a'],ground:'#67472e',top:'#45a84d',accent:'#e9c34c',mechanic:'Falling logs and vine routes',weather:'rain'}
+];
+const levelNames=[
+['Platform Express','Bridge Dash','Tunnel Run','Station Sprint','Last Carriage'],
+['Ice Foothills','Glacier Steps','Whiteout Ridge','Cloud Ladder','The Summit'],
+['Crater Hop','Earthrise','Meteor Drift','Lunar Ruins','Far Side'],
+['Coral Garden','Bubble Maze','Sunken Ship','Kelp Forest','Abyss Gate'],
+['Rooftop Rush','Neon Transit','Power Grid','Skyline Shift','Core Tower'],
+['Vine Valley','Lost Temple','River Crossing','Canopy Run','Jungle Heart']
+];
+let keys={},touch={left:false,right:false,jump:false,act:false},running=false,overlay=true,frame=0,cam=0,coins=0,crystals=0,world=0,level=0,notice=0,weatherTimer=0,day=0;
+let unlockedWorld=0,unlockedLevels=[1,0,0,0,0,0],sound=true,muted=false,paused=false,platforms=[],coinList=[],crystalList=[],hazards=[],moving=[],fallers=[],checkpoints=[],goalX=0,levelLength=2600;
+const gravity=.62,player={x:70,y:360,w:32,h:44,vx:0,vy:0,ground:false,face:1,inv:0,jumps:0};
+const pet={x:8,y:390,w:34,h:27,vx:0,vy:0,ground:false,face:1,step:0};
+const saveKey='pixelTrailSixWorlds';
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function save(){try{localStorage.setItem(saveKey,JSON.stringify({coins,crystals,world,level,unlockedWorld,unlockedLevels,sound}));}catch(e){}}
+function load(){try{let s=JSON.parse(localStorage.getItem(saveKey)||'null');if(s){coins=s.coins||0;crystals=s.crystals||0;world=clamp(s.world||0,0,5);level=clamp(s.level||0,0,4);unlockedWorld=clamp(s.unlockedWorld||0,0,5);if(Array.isArray(s.unlockedLevels))unlockedLevels=s.unlockedLevels; sound=s.sound!==false;}}catch(e){}}
+function ui(){ $('coins').textContent=coins;$('crystals').textContent=crystals;$('world').textContent=world+1;$('level').textContent=level+1;$('power').textContent=world===2?'LOW-G':world===3?'SWIM':'DOUBLE';}
+function msg(t,n=130){$('message').textContent=t;$('message').style.display='block';notice=n;}
+function rect(x,y,w,h,col){g.fillStyle=col;g.fillRect(Math.round(x-cam),Math.round(y),w,h);}
+function addPlatform(x,y,w,h=20,type='solid'){platforms.push({x,y,w,h,type,baseX:x,baseY:y,phase:Math.random()*6});}
+function makeLevel(w=world,l=level){
+ world=w;level=l;platforms=[];coinList=[];crystalList=[];hazards=[];moving=[];fallers=[];checkpoints=[];
+ const seed=w*17+l*31, rand=(i)=>((Math.sin(seed*91+i*127.1)*43758.5453)%1+1)%1;
+ levelLength=2300+l*135+(w%2)*120;goalX=levelLength-90;
+ const ground=456;
+ // Different layouts and obstacle rhythms for every level; each world has its own platform topology.
+ addPlatform(0,ground,420,110,'ground');
+ let x=360;
+ for(let i=0;i<8+l%3;i++){
+   let gap=68+rand(i)*75, width=105+rand(i+20)*105, y=350-rand(i+40)*125;
+   if(w===0){ // train: carriage-sized deck sections and larger carriage gaps
+     x+=gap+((i%2)*25);addPlatform(x,ground,width+55,84,'train');addPlatform(x+25,y,width*.72,18,'roof');if(i%3===1)hazards.push({x:x+width*.45,y:ground-20,w:28,h:20,type:'crate'});
+   } else if(w===1){x+=gap;addPlatform(x,y,width,20,'ice');if(i%3===0)addPlatform(x+width*.55,y-75,90,18,'snow');}
+   else if(w===2){x+=gap+20;addPlatform(x,y,width,20,'moon');if(i%2===0)hazards.push({x:x+width+15,y:ground-15,w:38,h:15,type:'rock'});}
+   else if(w===3){x+=gap;addPlatform(x,y,width,20,'reef');if(i%2===0)moving.push({x:x+width+20,y:y+30,w:85,h:16,axis:'y',range:55,speed:.8+rand(i)*.7,phase:i});}
+   else if(w===4){x+=gap;addPlatform(x,y,width,18,'neon');moving.push({x:x+width+20,y:y-15,w:90,h:16,axis:'y',range:75,speed:1+rand(i),phase:i});if(i%3===1)hazards.push({x:x+width+8,y:y-10,w:26,h:18,type:'electric'});}
+   else {x+=gap;addPlatform(x,y,width,20,'wood');if(i%2===0)fallers.push({x:x+width+18,y:y+15,w:82,h:18,trigger:false,vy:0});}
+   if(i%2===0)coinList.push({x:x+width*.48,y:y-35,taken:false});
+   if(i%3===1)crystalList.push({x:x+width*.72,y:y-70,taken:false});
+   if(i===3||i===6)checkpoints.push({x:x+width*.7,y:ground-50,active:false});
+   x+=width;
+ }
+ addPlatform(Math.min(levelLength-360,x+70),ground,420,110,'ground');
+ addPlatform(levelLength-310,ground-115,115,18,w===0?'roof':'goal');
+ // World-specific landmarks and hazard placements.
+ if(w===0){for(let i=0;i<4;i++)addPlatform(470+i*510,ground-12,280,12,'rail');}
+ if(w===1){for(let i=0;i<5;i++)hazards.push({x:570+i*360,y:ground-14,w:48,h:14,type:'icepit'});}
+ if(w===2){for(let i=0;i<4;i++)hazards.push({x:620+i*410,y:ground-18,w:55,h:18,type:'crater'});}
+ if(w===3){for(let i=0;i<5;i++)coinList.push({x:540+i*330,y:275-(i%2)*65,taken:false});}
+ if(w===4){for(let i=0;i<4;i++)hazards.push({x:700+i*400,y:ground-25,w:50,h:25,type:'electric'});}
+ if(w===5){for(let i=0;i<4;i++)hazards.push({x:650+i*400,y:ground-18,w:55,h:18,type:'thorn'});}
+ player.x=70;player.y=350;player.vx=0;player.vy=0;player.ground=false;player.inv=70;player.jumps=0;pet.x=8;pet.y=390;pet.vx=0;pet.vy=0;pet.ground=false;pet.step=0;cam=0;weatherTimer=0;ui();save();
+}
+function overlap(a,b){return a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;}
+function drawBG(){
+ let cfg=worlds[world],phase=(Math.sin(day*.0008)+1)/2;
+ let gr=g.createLinearGradient(0,0,0,H);gr.addColorStop(0,cfg.sky[0]);gr.addColorStop(1,cfg.sky[1]);g.fillStyle=gr;g.fillRect(0,0,W,H);
+ // parallax scenery by world
+ if(world===0){for(let i=0;i<9;i++){let x=i*180-(cam*.22%180);g.fillStyle='#657a86';g.fillRect(x,330,115,120);g.fillStyle='#dce8e8';g.fillRect(x+12,350,25,28);g.fillRect(x+65,350,25,28);g.fillStyle='#4d5a65';g.fillRect(x-15,318,145,12);} }
+ if(world===1){for(let i=0;i<8;i++){let x=i*190-(cam*.2%190);g.fillStyle='#d7eff8';g.beginPath();g.moveTo(x-30,450);g.lineTo(x+75,190+(i%3)*35);g.lineTo(x+180,450);g.fill();g.fillStyle='#fff';g.beginPath();g.moveTo(x+42,270);g.lineTo(x+75,190+(i%3)*35);g.lineTo(x+110,275);g.fill();}}
+ if(world===2){g.fillStyle='#e6e9ff';g.beginPath();g.arc(770,105,39,0,7);g.fill();g.fillStyle='#3e8acb';g.beginPath();g.arc(770,105,35,0,7);g.fill();for(let i=0;i<75;i++){g.fillStyle='#ffffffaa';g.fillRect((i*127)%W,(i*53)%300,2,2);}for(let i=0;i<8;i++){let x=i*190-(cam*.12%190);g.fillStyle='#50576c';g.beginPath();g.ellipse(x,455,95,35,0,0,7);g.fill();}}
+ if(world===3){for(let i=0;i<18;i++){let x=(i*83-cam*.18%W+W)%W,y=70+(i*71)%350;g.strokeStyle='#b4f5ee55';g.lineWidth=2;g.beginPath();g.arc(x,y+(frame%100),5+(i%3)*3,0,7);g.stroke();}g.fillStyle='#ffdc76';g.beginPath();g.arc(140,100,48,0,7);g.fill();for(let i=0;i<8;i++){let x=i*145-(cam*.3%145);g.fillStyle='#1b6675';g.fillRect(x,350,18,100);g.fillStyle='#38b69d';g.beginPath();g.arc(x+9,350,23,Math.PI,0);g.fill();}}
+ if(world===4){for(let i=0;i<10;i++){let x=i*125-(cam*.22%125);g.fillStyle=i%2?'#25234d':'#30345d';g.fillRect(x,180+(i%3)*45,75,275);g.fillStyle='#ff4db8';for(let j=0;j<4;j++)g.fillRect(x+12+j*14,205+(i%3)*45,6,12);g.fillStyle='#24d8d0';g.fillRect(x+10,340+(i%3)*45,52,4);}}
+ if(world===5){for(let i=0;i<14;i++){let x=i*95-(cam*.24%95);g.fillStyle='#68472f';g.fillRect(x+20,300,13,160);g.fillStyle='#2e874c';g.beginPath();g.arc(x+25,290,42,0,7);g.fill();g.beginPath();g.arc(x+52,315,34,0,7);g.fill();}}
+ // atmospheric weather
+ if(world===1){g.fillStyle='#ffffff99';for(let i=0;i<65;i++){let x=(i*47+frame*1.8)%W,y=(i*83+frame*3)%H;g.fillRect(x,y,3,7);}}
+ if(world===5&&frame%500<250){g.strokeStyle='#d8f4ff77';for(let i=0;i<35;i++){let x=(i*51+frame*4)%W,y=(i*79+frame*5)%H;g.beginPath();g.moveTo(x,y);g.lineTo(x-4,y+12);g.stroke();}}
+ if(world===3){g.fillStyle='#b5faff66';for(let i=0;i<22;i++){let x=(i*67+frame*.5)%W,y=(i*37-frame*1.2+H)%H;g.beginPath();g.arc(x,y,3,0,7);g.fill();}}
+ if(world===0){g.fillStyle='#ffffffaa';for(let i=0;i<7;i++){let x=(i*190-frame*1.5)%W;g.fillRect(x,95+(i%3)*20,65,3);}}
+}
+function drawPlatform(p){
+ let x=p.x-cam;if(x+p.w<0||x>W)return;let cfg=worlds[world];
+ let base=p.type==='train'?'#42515e':p.type==='roof'?'#a94438':p.type==='ice'?'#83cde5':p.type==='snow'?'#d9f4ff':p.type==='moon'?'#858b9b':p.type==='reef'?'#167d83':p.type==='neon'?'#33345c':p.type==='wood'?'#76502f':p.type==='rail'?'#59636e':p.type==='goal'?'#d6b55e':cfg.ground;
+ let top=p.type==='train'?'#b8c2cb':p.type==='roof'?'#f08062':p.type==='ice'||p.type==='snow'?'#f4ffff':p.type==='moon'?'#c2c6d1':p.type==='reef'?'#51d5c4':p.type==='neon'?'#31e7dd':p.type==='wood'?'#4fa34d':p.type==='rail'?'#aeb8c2':cfg.top;
+ g.fillStyle=base;g.fillRect(x,p.y,p.w,p.h);g.fillStyle=top;g.fillRect(x,p.y,p.w,Math.min(9,p.h));
+ if(p.type==='train'){g.fillStyle='#26394b';for(let i=18;i<p.w-20;i+=55){g.fillRect(x+i,p.y+23,30,22);g.fillStyle='#9fe6f4';g.fillRect(x+i+3,p.y+26,24,15);g.fillStyle='#26394b';}g.fillStyle='#202a34';for(let i=25;i<p.w;i+=85){g.beginPath();g.arc(x+i,p.y+p.h,12,0,7);g.fill();}}
+ if(p.type==='wood'){g.fillStyle='#b17b46';for(let i=12;i<p.w;i+=34)g.fillRect(x+i,p.y+10,5,5);}
+ if(p.type==='neon'){g.shadowBlur=12;g.shadowColor='#25fff0';g.fillStyle='#26f4e2';g.fillRect(x,p.y,p.w,3);g.shadowBlur=0;}
+}
+function drawPlayer(){let x=player.x-cam,y=player.y;if(player.inv>0&&frame%8<4)return;let step=player.ground?Math.sin(frame*.28)*3:0;
+ g.fillStyle='#234b3d55';g.fillRect(x-3,y+42,38,6);g.fillStyle='#304c91';g.fillRect(x+6,y+29,8,13+Math.max(0,step));g.fillRect(x+19,y+29,8,13+Math.max(0,-step));g.fillStyle='#51372b';g.fillRect(x+3,y+39+Math.max(0,step),13,5);g.fillRect(x+17,y+39+Math.max(0,-step),13,5);
+ g.fillStyle='#e95c4b';g.fillRect(x+4,y+17,25,16);g.fillStyle='#ffe078';g.fillRect(x+4,y+17,25,4);g.fillStyle='#f2bd87';g.fillRect(x+6,y+2,22,19);g.fillStyle='#49342c';g.fillRect(x+5,y,23,7);g.fillRect(x+3,y+4,6,7);g.fillStyle='#202c3d';g.fillRect(x+(player.face>0?22:9),y+10,3,4);
+}
+function drawCollectibles(){for(let q of coinList){if(q.taken)continue;let x=q.x-cam,y=q.y+Math.sin(frame*.09+q.x)*4;g.fillStyle='#e99b24';g.beginPath();g.ellipse(x,y,9,13,0,0,7);g.fill();g.fillStyle='#ffe77b';g.beginPath();g.ellipse(x-2,y,4,9,0,0,7);g.fill();}
+ for(let q of crystalList){if(q.taken)continue;let x=q.x-cam,y=q.y+Math.sin(frame*.1)*5;g.fillStyle='#7ff5ff';g.beginPath();g.moveTo(x,y-14);g.lineTo(x+10,y);g.lineTo(x,y+14);g.lineTo(x-10,y);g.closePath();g.fill();g.fillStyle='#fff';g.fillRect(x-2,y-8,3,12);}}
+function drawHazards(){for(let h of hazards){let x=h.x-cam;g.fillStyle=h.type==='electric'?'#ff43d1':h.type==='thorn'?'#367e36':h.type==='crater'?'#353b4c':h.type==='rock'?'#4e5669':h.type==='crate'?'#8b5b35':h.type==='icepit'?'#4a9ab5':'#e34d3e';g.fillRect(x,h.y,h.w,h.h);if(h.type==='electric'){g.fillStyle='#fff';g.fillRect(x+5,h.y+3,4,h.h-6);g.fillRect(x+h.w-9,h.y+3,4,h.h-6);}if(h.type==='thorn'){g.fillStyle='#b7e66b';for(let i=0;i<h.w;i+=12){g.beginPath();g.moveTo(x+i,h.y+h.h);g.lineTo(x+i+6,h.y);g.lineTo(x+i+12,h.y+h.h);g.fill();}}}}
+function move(){
+ let l=keys.ArrowLeft||keys.a||touch.left,r=keys.ArrowRight||keys.d||touch.right,j=keys.Space||keys.ArrowUp||keys.w||touch.jump;
+ let accel=world===1?.58:world===3?.42:.65,max=world===1?4.2:4.5;
+ if(l){player.vx=Math.max(-max,player.vx-accel);player.face=-1;}else if(r){player.vx=Math.min(max,player.vx+accel);player.face=1;}else player.vx*=world===1?.88:.78;
+ if(j&&!move.jumpLatch){if(player.ground||player.jumps<2){player.vy=world===2?-15.3:world===3?-10.4:-12.2;player.ground=false;player.jumps++;}move.jumpLatch=true;}if(!j)move.jumpLatch=false;
+ let grav=world===2?.31:world===3?.42:gravity;player.vy=Math.min(14,player.vy+grav);player.x+=player.vx;
+ for(let p of platforms)if(overlap(player,p)){if(player.vx>0)player.x=p.x-player.w;else if(player.vx<0)player.x=p.x+p.w;player.vx=0;}
+ player.y+=player.vy;player.ground=false;
+ for(let p of platforms)if(overlap(player,p)){if(player.vy>0){player.y=p.y-player.h;player.ground=true;player.jumps=0;player.vy=0;if(p.type==='ice')player.vx*=1.015;}else if(player.vy<0){player.y=p.y+p.h;player.vy=0;}}
+ if(player.x<0)player.x=0;if(player.y>620)hurt();if(player.inv>0)player.inv--;
+}
+function updatePet(){
+ // The puppy follows at its own pace, leaving a visible gap instead of sticking to the hero.
+ const targetX=player.x-76;
+ const dx=targetX-pet.x;
+ const desired=dx>0?1:-1;
+ const speed=Math.abs(dx)>210?6.2:Math.abs(dx)>105?4.9:3.1;
+ pet.vx+=(desired*speed-pet.vx)*.16;
+ if(Math.abs(dx)<28)pet.vx*=.82;
+ pet.face=pet.vx>=0?1:-1;
+ // Smart auto-hop: the puppy jumps over hazards, gaps, and raised platforms without player input.
+ const ahead=pet.x+pet.w+Math.max(24,pet.vx*9);
+ const obstacle=hazards.some(h=>h.x>pet.x-4&&h.x<ahead+42&&h.y<pet.y+pet.h+28);
+ const ledge=!platforms.some(p=>p.x<=pet.x+pet.w+65&&p.x+p.w>=pet.x+pet.w+12&&Math.abs(p.y-(pet.y+pet.h))<95);
+ const stepUp=platforms.some(p=>p.x>pet.x+pet.w-5&&p.x<pet.x+pet.w+65&&p.y<pet.y+pet.h-18&&p.y>pet.y-90);
+ if(pet.ground&&(obstacle||ledge||stepUp||player.y<pet.y-65)&&Math.abs(dx)>24){
+   pet.vy=world===2?-14.8:world===3?-10.8:-12.8;
+   pet.ground=false;
+ }
+ const grav=world===2?.29:world===3?.34:.58;
+ pet.vy=Math.min(13,pet.vy+grav);
+ pet.x+=pet.vx;
+ // Solid side collision and platform landing.
+ for(const p of platforms)if(overlap(pet,p)){
+   if(pet.vx>0)pet.x=p.x-pet.w;else if(pet.vx<0)pet.x=p.x+p.w;
+   pet.vx*=.35;
+ }
+ pet.y+=pet.vy;pet.ground=false;
+ for(const p of platforms)if(overlap(pet,p)&&pet.vy>=0&&pet.y+pet.h-p.y<22){
+   pet.y=p.y-pet.h;pet.vy=0;pet.ground=true;
+ }
+ // Moving platforms can carry the companion when it lands on one.
+ for(const m of moving)if(overlap(pet,m)&&pet.vy>=0&&pet.y+pet.h-m.y<22){
+   pet.y=m.y-pet.h;pet.vy=0;pet.ground=true;
+ }
+ // If the puppy gets left far behind or falls into a pit, give it a safe catch-up route.
+ if(pet.y>610||player.x-pet.x>440){
+   pet.x=Math.max(0,player.x-155);pet.y=player.y-8;pet.vx=0;pet.vy=0;pet.ground=false;
+ }
+ pet.step+=Math.abs(pet.vx)*.12;
+}
+function drawPet(){
+ const x=pet.x-cam,y=pet.y, bob=pet.ground?Math.sin(pet.step)*2:0;
+ // Small shadow gap and a separate little puppy silhouette.
+ g.fillStyle='#142b3455';g.fillRect(x-2,y+pet.h-1,39,5);
+ g.fillStyle='#a96b3c';g.fillRect(x+5,y+10+bob,25,14);
+ g.fillStyle='#d99a60';g.fillRect(x+20,y+3+bob,15,13);
+ g.fillStyle='#75452f';g.fillRect(x+21,y+1+bob,7,8);g.fillRect(x+31,y+2+bob,5,8);
+ g.fillStyle='#fff0cf';g.fillRect(x+31,y+9+bob,6,4);
+ g.fillStyle='#24232a';g.fillRect(x+(pet.face>0?31:23),y+7+bob,3,3);
+ g.fillStyle='#6e422c';g.fillRect(x+8,y+21+bob,5,6);g.fillRect(x+23,y+21+bob,5,6);
+ g.strokeStyle='#75452f';g.lineWidth=3;g.beginPath();g.moveTo(x+6,y+13+bob);g.quadraticCurveTo(x-3,y+5+bob,x+1,y+1+bob);g.stroke();
+}
+function hurt(){if(player.inv>0)return;player.inv=100;player.vx=0;player.vy=-5;player.x=Math.max(30,player.x-100);player.y=330;msg('Careful! Back to the last safe stretch.');}
+function update(){
+ frame++;day++;if(notice>0&&!--notice)$('message').style.display='none';if(!running||overlay||paused)return;
+ if(touch.act||keys.e){interact();touch.act=false;keys.e=false;}
+ // Dynamic platforms
+ moving.forEach(m=>{let old=m.y;m.y=m.baseY+Math.sin(frame*.025*m.speed+m.phase)*m.range;});
+ fallers.forEach(f=>{if(!f.trigger&&Math.abs(player.x-f.x)<65&&player.y+player.h<f.y+15)f.trigger=true;if(f.trigger){f.vy+=.35;f.y+=f.vy;}});
+ // Ride platform motion by carrying player
+ move();updatePet();
+ coinList.forEach(q=>{if(!q.taken&&overlap(player,{x:q.x-10,y:q.y-15,w:20,h:30})){q.taken=true;coins++;$('coins').textContent=coins;}});
+ crystalList.forEach(q=>{if(!q.taken&&overlap(player,{x:q.x-12,y:q.y-15,w:24,h:30})){q.taken=true;crystals++;coins+=3;$('crystals').textContent=crystals;$('coins').textContent=coins;msg('Crystal collected! +3 coins');}});
+ hazards.forEach(h=>{if(overlap(player,{x:h.x,y:h.y-8,w:h.w,h:h.h+8}))hurt();});
+ checkpoints.forEach(p=>{if(!p.active&&Math.abs(player.x-p.x)<22){p.active=true;msg('Checkpoint reached!');}});
+ if(player.x>goalX){completeLevel();return;}
+ cam=clamp(player.x-330,0,goalX-500);
+ if(frame%500===0){weatherTimer=1;}
+ if(frame%600===0)save();
+}
+function interact(){let near=checkpoints.find(p=>Math.abs(player.x-p.x)<45);if(near){near.active=true;msg('Checkpoint saved!');save();}}
+function completeLevel(){
+ running=false;overlay=true;let nextL=level+1,nextW=world;
+ if(nextL>=5){nextW=Math.min(5,world+1);unlockedWorld=Math.max(unlockedWorld,nextW);if(world<5)unlockedLevels[nextW]=Math.max(unlockedLevels[nextW]||0,1);}
+ else unlockedLevels[world]=Math.max(unlockedLevels[world]||1,nextL+1);
+ save();$('overlay').style.display='grid';
+ let finishedWorld=nextL>=5;
+ $('panel').innerHTML='<h1>'+(finishedWorld?'WORLD COMPLETE!':'LEVEL COMPLETE!')+'</h1><p>'+worlds[world].icon+' '+worlds[world].name+' · '+levelNames[world][level]+'</p><p>Coins: <b>'+coins+'</b> · Crystals: <b>'+crystals+'</b></p><p>'+(finishedWorld?(world<5?'Next world unlocked!':'You completed all six worlds!'):'Next level unlocked!')+'</p><div class="rowbtn"><button id="continue">'+(finishedWorld?(world<5?'NEXT WORLD':'PLAY AGAIN'):'NEXT LEVEL')+'</button><button class="secondary" id="levels">LEVEL SELECT</button><button class="secondary" id="home">HOME</button></div>';
+ $('continue').onclick=()=>{enterGameFullscreen();if(finishedWorld){if(world<5){world++;level=0;}else{world=0;level=0;}}else level++;makeLevel(world,level);overlay=false;running=true;$('overlay').style.display='none';};
+ $('levels').onclick=showLevels;$('home').onclick=showHome;
+}
+function showWorlds(){running=false;overlay=true;$('overlay').style.display='grid';let cards='';worlds.forEach((w,i)=>{let ok=i<=unlockedWorld;cards+='<button class="tile" data-w="'+i+'" '+(!ok?'disabled':'')+'>'+w.icon+' '+w.name+'<small>'+(ok?'Unlocked':'Locked')+'</small></button>';});
+ $('panel').innerHTML='<h1>WORLD MAP</h1><p>Choose your adventure world. Complete levels to unlock the next world.</p><div class="grid">'+cards+'</div><div class="rowbtn"><button class="secondary" id="back">BACK</button></div>';
+ document.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{world=+b.dataset.w;showLevels();});$('back').onclick=showHome;
+}
+function showLevels(){running=false;overlay=true;$('overlay').style.display='grid';let cards='';let max=unlockedLevels[world]||1;for(let i=0;i<5;i++){let ok=i<max;cards+='<button class="tile" data-l="'+i+'" '+(!ok?'disabled':'')+'>LEVEL '+(i+1)+'<small>'+(ok?levelNames[world][i]:'Locked')+'</small></button>';}
+ $('panel').innerHTML='<h1>'+worlds[world].icon+' '+worlds[world].name+'</h1><p>'+worlds[world].desc+'</p><p><b>World mechanic:</b> '+worlds[world].mechanic+'</p><div class="grid">'+cards+'</div><div class="rowbtn"><button class="secondary" id="worlds">WORLD MAP</button><button class="secondary" id="back">HOME</button></div>';
+ document.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{enterGameFullscreen();level=+b.dataset.l;makeLevel(world,level);overlay=false;running=true;$('overlay').style.display='none';msg(levelNames[world][level]+' — reach the glowing finish!');});
+ $('worlds').onclick=showWorlds;$('back').onclick=showHome;
+}
+function enterGameFullscreen(){
+  // Android Chrome hides its address/tab bars after a user-initiated fullscreen request.
+  // The OS navigation bar may remain visible depending on Android/browser settings.
+  const root=document.documentElement;
+  if(!document.fullscreenElement && root.requestFullscreen){
+    try{
+      const result=root.requestFullscreen({navigationUI:'hide'});
+      if(result&&result.catch)result.catch(()=>{msg('For a bigger view, use Chrome menu > Add to Home screen.',220);});
+    }catch(e){}
+  }
+}
+function showHome(){running=false;paused=false;overlay=true;$('overlay').style.display='grid';$('panel').innerHTML='<h1>PIXEL TRAIL</h1><p>Six worlds · 30 platform routes · a clever puppy companion · crystals · checkpoints.</p><p><b>Keyboard:</b> A/D or arrows move · Space/W/↑ jump (double jump) · E interact · M map · P pause</p><p><b>Phone:</b> use the on-screen controls. Your progress saves on this device.</p><div class="rowbtn"><button id="continue">CONTINUE GAME</button><button class="secondary" id="new">NEW GAME</button><button class="secondary" id="map">WORLD MAP</button></div><p>Saved: '+coins+' coins · '+crystals+' crystals</p>';
+ $('continue').onclick=()=>{enterGameFullscreen();makeLevel(world,level);overlay=false;running=true;$('overlay').style.display='none';};$('new').onclick=()=>{enterGameFullscreen();coins=0;crystals=0;world=0;level=0;unlockedWorld=0;unlockedLevels=[1,0,0,0,0,0];makeLevel(0,0);save();overlay=false;running=true;$('overlay').style.display='none';};$('map').onclick=showWorlds;}
+function pause(){if(overlay)return;paused=!paused;if(paused){running=false;$('overlay').style.display='grid';$('panel').innerHTML='<h1>PAUSED</h1><p>Take a breather, adventurer.</p><div class="rowbtn"><button id="resume">RESUME</button><button class="secondary" id="restart">RESTART LEVEL</button><button class="secondary" id="map">WORLD MAP</button><button class="secondary" id="sound">SOUND: '+(sound?'ON':'OFF')+'</button></div>';$('resume').onclick=()=>{enterGameFullscreen();paused=false;overlay=false;running=true;$('overlay').style.display='none';};$('restart').onclick=()=>{paused=false;makeLevel(world,level);overlay=false;running=true;$('overlay').style.display='none';};$('map').onclick=showWorlds;$('sound').onclick=()=>{sound=!sound;save();pause();};}else{overlay=false;running=true;$('overlay').style.display='none';}}
+function render(){drawBG();platforms.forEach(drawPlatform);moving.forEach(m=>drawPlatform(m));fallers.forEach(f=>drawPlatform({...f,type:'wood',h:18}));drawCollectibles();drawHazards();drawPet();checkpoints.forEach(p=>{let x=p.x-cam;g.fillStyle=p.active?'#a6ff9a':'#fff';g.fillRect(x,380,5,76);g.fillStyle=p.active?'#3ecb73':'#e7c45a';g.fillRect(x+5,382,25,14);});g.fillStyle='#fff';g.fillRect(goalX-cam,300,5,156);g.fillStyle='#ffe27a';g.fillRect(goalX-cam+5,300,42,24);g.fillStyle='#24364b';g.font='bold 12px sans-serif';g.fillText('FINISH',goalX-cam+7,316);drawPlayer();}
+
+let petTapAt=0,petChatUnlocked=false;
+function closePetChat(){
+  petChatUnlocked=false;
+  $('petChat').style.display='none';
+  $('petKeyboardPopup').style.display='none';
+  petChatDraft='';paintPetDraft();setPetKeyboardMode('abc');
+}
+function openPetChat(){
+  if(overlay||paused||petChatUnlocked)return;
+  petChatUnlocked=true;
+  $('petChat').style.display='grid';
+  $('petKeyboardPopup').style.display='flex';
+  startPetChatListener();
+  petChatDraft='';paintPetDraft();setPetKeyboardMode('abc');
+}
+$('petClose').addEventListener('click',closePetChat);
+
+let petChatRole='PLAYER';
+let petChatUnsubscribe=null;
+function setPetChatRole(role){
+  petChatRole=role;
+  $('petRolePlayer').setAttribute('aria-pressed',String(role==='PLAYER'));
+  $('petRoleGamer').setAttribute('aria-pressed',String(role==='GAMER'));
+  $('petRolePlayer').style.outline=role==='PLAYER'?'2px solid #fff':'none';
+  $('petRoleGamer').style.outline=role==='GAMER'?'2px solid #fff':'none';
+}
+$('petRolePlayer').addEventListener('click',()=>setPetChatRole('PLAYER'));
+$('petRoleGamer').addEventListener('click',()=>setPetChatRole('GAMER'));
+function addPetChatLine(who,message){
+  const line=document.createElement('div');
+  line.className='chatline '+(who==='PLAYER'?'you':'gamer');
+  const role=document.createElement('span');
+  role.className='role'; role.textContent=who;
+  const body=document.createElement('span'); body.textContent=message;
+  line.append(role,body); $('petChatLog').appendChild(line);
+  $('petChatLog').scrollTop=$('petChatLog').scrollHeight;
+}
+function showPetChatError(prefix,error){
+  const status=$('petFirebaseStatus');if(status)status.textContent='Firebase: '+prefix+' · '+(error?.code||error?.message||'unknown error');
+  const line=document.createElement('div');
+  line.className='chatline gamer';
+  line.style.color='#ffd1c9';
+  line.textContent=prefix+': '+(error?.code?error.code+' — ':'')+(error?.message||'Unknown error');
+  $('petChatLog').appendChild(line);
+  $('petChatLog').scrollTop=$('petChatLog').scrollHeight;
+}
+function startPetChatListener(){
+  if($('petFirebaseStatus'))$('petFirebaseStatus').textContent='Firebase: connecting…';
+  if(firebaseInitError||!db){showPetChatError('Firebase initialization failed',firebaseInitError||new Error('Firestore unavailable'));return;}
+  if(petChatUnsubscribe)return;
+  // Use the same field names as the working standalone chat app and its Firestore rules.
+  const q=query(collection(db,'chats'),orderBy('timestamp','asc'),limit(100));
+  petChatUnsubscribe=onSnapshot(q,snapshot=>{
+    if($('petFirebaseStatus'))$('petFirebaseStatus').textContent='Firebase: connected · '+snapshot.size+' messages';
+    const log=$('petChatLog'); log.replaceChildren();
+    snapshot.forEach(doc=>{
+      const data=doc.data();
+      const sender = typeof data.senderName === 'string' ? data.senderName : '';
+      if(typeof data.message==='string' && sender) addPetChatLine(sender,data.message);
+    });
+  },error=>{
+    console.error('Firestore chat listener:',error);
+    showPetChatError('Chat connection failed',error);
+  });
+}
+let petChatDraft='',petKeyboardMode='abc';
+function paintPetDraft(){
+  const draft=$('petChatDraft'); draft.textContent=petChatDraft||'Type your message...';
+  draft.classList.toggle('empty',!petChatDraft);
+}
+function setPetKeyboardMode(mode){
+  petKeyboardMode=mode;
+  $('petKeyboardLetters').style.display=mode==='abc'?'flex':'none';
+  $('petKeyboardNumbers').style.display=mode==='numbers'?'flex':'none';
+  $('petKeyboardEmojis').style.display=mode==='emoji'?'flex':'none';
+  $('pet123').textContent=mode==='numbers'?'ABC':'123';
+  $('petEmojiToggle').textContent=mode==='emoji'?'ABC':'😊';
+}
+function addPetDraftText(value){
+  if(!petChatUnlocked||petChatDraft.length>=180)return;
+  petChatDraft=(petChatDraft+value).slice(0,180); paintPetDraft();
+}
+async function sendPetChat(){
+  const message=petChatDraft.trim();
+  if(!message||!petChatUnlocked)return;
+  if(firebaseInitError||!db){showPetChatError('Firebase initialization failed',firebaseInitError||new Error('Firestore unavailable'));return;}
+  $('petSend').disabled=true;
+  try{
+    // Match the standalone chat app's Firestore schema.
+    await addDoc(collection(db,'chats'),{
+      senderName: petChatRole,
+      message,
+      timestamp: serverTimestamp()
+    });
+    if($('petFirebaseStatus'))$('petFirebaseStatus').textContent='Firebase: message sent ✓';
+    petChatDraft=''; paintPetDraft();
+  }catch(error){
+    console.error('Firestore send:',error);
+    showPetChatError('Message send failed',error);
+  }finally{$('petSend').disabled=false;}
+}
+$('petKeyboard').addEventListener('click',e=>{
+  const key=e.target.closest('button');
+  if(!key||!petChatUnlocked)return;
+  if(key.dataset.action==='backspace'){
+    petChatDraft=Array.from(petChatDraft).slice(0,-1).join('');
+    paintPetDraft();
+    return;
+  }
+  if(key.dataset.char!==undefined){addPetDraftText(key.dataset.char);return;}
+});
+$('pet123').addEventListener('click',()=>setPetKeyboardMode(petKeyboardMode==='numbers'?'abc':'numbers'));
+$('petEmojiToggle').addEventListener('click',()=>setPetKeyboardMode(petKeyboardMode==='emoji'?'abc':'emoji'));
+$('petSend').addEventListener('click',sendPetChat);
+$('petKeyboardToggle').addEventListener('click',()=>{
+  const pop=$('petKeyboardPopup');
+  pop.style.display=pop.style.display==='flex'?'none':'flex';
+});
+$('petKeyboardClose').addEventListener('click',()=>{$('petKeyboardPopup').style.display='none';});
+setPetChatRole('PLAYER');
+setPetKeyboardMode('abc');
+paintPetDraft();
+
+
+// Unlock sequence: perform two jumps, press LEFT twice, then double-tap the puppy.
+let unlockStage=0,jumpPresses=0,leftPresses=0;
+function showPassScreen(){ $('petUnlock').style.display='flex';$('petPassCard').style.display='block';$('petPatternCard').style.display='none';petPassValue='';paintPass(); }
+function showPatternScreen(){ $('petPassCard').style.display='none';$('petPatternCard').style.display='block';$('petPatternStatus').textContent='Touch and slide in one motion.';resetPattern(); }
+function openPetChat(){
+  if(overlay||paused||petChatUnlocked)return;
+  $('petUnlock').style.display='none';petChatUnlocked=true;
+  $('petChat').style.display='grid';$('petKeyboardPopup').style.display='flex';
+  startPetChatListener();petChatDraft='';paintPetDraft();setPetKeyboardMode('abc');
+}
+function handleDogTap(){
+ if(unlockStage!==2)return;
+ const now=Date.now();
+ if(now-petTapAt<850){petTapAt=0;showPassScreen();}
+ else petTapAt=now;
+}
+c.addEventListener('pointerdown',e=>{
+ if(overlay||paused||petChatUnlocked||$('petUnlock').style.display==='flex')return;
+ const r=c.getBoundingClientRect();let px,py;
+ if(matchMedia('(orientation: portrait) and (max-width: 900px)').matches){px=(e.clientY-r.top)/r.height*W;py=(r.right-e.clientX)/r.width*H;}
+ else{px=(e.clientX-r.left)/r.width*W;py=(e.clientY-r.top)/r.height*H;}
+ const dogX=pet.x-cam,dogY=pet.y;
+ if(px>=dogX-14&&px<=dogX+pet.w+14&&py>=dogY-14&&py<=dogY+pet.h+14){handleDogTap();e.preventDefault();}
+ else petTapAt=0;
+},{passive:false});
+
+// Password uses only these custom on-screen keys; no text input / phone keyboard.
+let petPassValue='';
+function paintPass(){ $('petPassDisplay').textContent=petPassValue?'•'.repeat(petPassValue.length):'••••••••'; }
+function buildPassKeys(){
+ const keys=['1','2','3','4','5','6','7','8','9','@','0','⌫','CLEAR','OK'];
+ $('petPassKeys').innerHTML='';
+ keys.forEach(k=>{const b=document.createElement('button');b.type='button';b.className='petKey '+('0123456789@'.includes(k)?'petNumber':'petKeyAction');b.textContent=k;b.style.fontSize=k==='CLEAR'||k==='OK'?'11px':'16px';b.addEventListener('click',()=>{
+  if(k==='⌫')petPassValue=petPassValue.slice(0,-1);else if(k==='CLEAR')petPassValue='';else if(k==='OK'){
+   if(petPassValue==='9893@123')showPatternScreen();else{$('petPassStatus').textContent='Incorrect password. Try again.';petPassValue='';}
+  }else if(petPassValue.length<16)petPassValue+=k;
+  paintPass();
+ });$('petPassKeys').appendChild(b);});
+}
+buildPassKeys();
+
+// 4x4 Android-style continuous slide pattern: 10 → 7 → 11 → 6 → 1.
+const patternExpected=[10,7,11,6,1],patternPoints={},patternChosen=[];let patternActive=false;
+function resetPattern(){patternChosen.length=0;patternActive=false;$('petPatternLine').setAttribute('points','');drawPatternDots();}
+function drawPatternDots(){
+ const group=$('petPatternDots');group.replaceChildren();
+ for(let n=1;n<=16;n++){const x=42+((n-1)%4)*72,y=42+Math.floor((n-1)/4)*72;patternPoints[n]={x,y};
+  const c=document.createElementNS('http://www.w3.org/2000/svg','circle');c.setAttribute('cx',x);c.setAttribute('cy',y);c.setAttribute('r','13');c.setAttribute('fill',patternChosen.includes(n)?'#ffe27a':'#e9f5ff');c.setAttribute('stroke','#18334d');c.setAttribute('stroke-width','4');group.appendChild(c);
+ }
+}
+function patternNodeAt(e){const svg=$('petPattern'),r=svg.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*300,y=(e.clientY-r.top)/r.height*300;for(let n=1;n<=16;n++){const p=patternPoints[n];if(Math.hypot(x-p.x,y-p.y)<23)return n;}return 0;}
+function addPatternNode(n){if(!n||patternChosen.includes(n))return;patternChosen.push(n);$('petPatternLine').setAttribute('points',patternChosen.map(v=>patternPoints[v].x+','+patternPoints[v].y).join(' '));drawPatternDots();}
+$('petPattern').addEventListener('pointerdown',e=>{e.preventDefault();patternActive=true;patternChosen.length=0;addPatternNode(patternNodeAt(e));$('petPattern').setPointerCapture(e.pointerId);});
+$('petPattern').addEventListener('pointermove',e=>{if(!patternActive)return;addPatternNode(patternNodeAt(e));});
+$('petPattern').addEventListener('pointerup',e=>{if(!patternActive)return;patternActive=false;const ok=patternChosen.length===patternExpected.length&&patternExpected.every((v,i)=>patternChosen[i]===v);if(ok){$('petUnlock').style.display='none';openPetChat();}else{$('petPatternStatus').textContent='Pattern not matched. Try again.';setTimeout(resetPattern,650);}});
+$('petPattern').addEventListener('pointercancel',()=>{patternActive=false;resetPattern();});
+
+function loop(){try{update();render();}catch(err){console.error('Pixel Trail error:',err);msg('Game error — please reload this page.',240);}requestAnimationFrame(loop);}
+function bind(id,k){let el=$(id),on=e=>{e.preventDefault();if(!touch[k]){if(unlockStage===0&&k==='jump'){jumpPresses++;if(jumpPresses>=2)unlockStage=1;}else if(unlockStage===1&&k==='left'){leftPresses++;if(leftPresses>=2)unlockStage=2;}else if((k==='jump'&&unlockStage!==0)||(k==='left'&&unlockStage!==1)){jumpPresses=0;leftPresses=0;unlockStage=0;}}touch[k]=true;},off=e=>{e.preventDefault();touch[k]=false;};el.addEventListener('pointerdown',on);['pointerup','pointercancel','pointerleave'].forEach(ev=>el.addEventListener(ev,off));}
+bind('left','left');bind('right','right');bind('jump','jump');bind('act','act');
+window.addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight','ArrowUp',' ','Space'].includes(e.key))e.preventDefault();if(!keys[e.key===' '?'Space':e.key]){if(unlockStage===0&&(e.key===' '||e.key==='Space'||e.key==='ArrowUp'||e.key==='w')){jumpPresses++;if(jumpPresses>=2)unlockStage=1;}else if(unlockStage===1&&(e.key==='ArrowLeft'||e.key==='a')){leftPresses++;if(leftPresses>=2)unlockStage=2;}}keys[e.key===' '?'Space':e.key]=true;if((e.key==='m'||e.key==='M')&&!overlay)showWorlds();if((e.key==='p'||e.key==='P')&&!overlay)pause();});
+window.addEventListener('keyup',e=>{keys[e.key===' '?'Space':e.key]=false;});
+// Release any orientation lock left by a previous version. The game uses CSS
+// landscape layout on portrait screens and never forces the phone's system rotation.
+try{if(screen.orientation&&screen.orientation.unlock)screen.orientation.unlock();}catch(e){}
+load();ui();makeLevel(world,level);showHome();loop();
+})();
+</script></body></html>
